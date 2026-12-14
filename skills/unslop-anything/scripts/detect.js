@@ -9196,7 +9196,8 @@ const rules = [
     stacks: ["js", "web"],
     message: "A \"New\", \"Beta\" or \"Hot\" badge written into the markup, shown whatever the state.",
     fix: "Render the badge from data (a release date, a feature flag) so it goes away on its own, or delete it.",
-    find({ code }) {
+    find({ code: raw, file }) {
+      const code = lowerHtmlNames(raw, file);
       const hits = [];
       const badgeName = /^(?:[\w.]*(?:Badge|Chip|Pill)|Tag|[\w.]*\.Tag|ion-badge|ion-chip|v-chip|v-badge|el-tag|el-badge|mat-chip|sl-badge|sl-tag|n-tag|a-tag|b-badge|q-badge|q-chip)$/;
       // "Most popular" is the pricing card's version of Popular (issue #1351)

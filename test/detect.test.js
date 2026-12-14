@@ -13860,3 +13860,14 @@ test("img-no-alt reads HTML tag and attribute names in any case", () => {
   // In JSX, <Img> is a component of its own, not an <img>.
   assert.deepStrictEqual(lines('export const A = () => <Img src="hero.png" />;\n', "A.tsx"), []);
 });
+
+test("static-badge reads HTML tag and attribute names in any case", () => {
+  const lines = (src, file = "index.html") =>
+    scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "static-badge").map((f) => f.line);
+  // HTML names are case-insensitive: <SPAN CLASS="badge">New</SPAN> is the same badge.
+  assert.deepStrictEqual(lines('<span class="badge">New</span>\n'), [1]);
+  assert.deepStrictEqual(lines('<SPAN CLASS="badge">New</SPAN>\n'), [1]);
+  assert.deepStrictEqual(lines('<ION-BADGE>Beta</ION-BADGE>\n', "page.htm"), lines("<ion-badge>Beta</ion-badge>\n", "page.htm"));
+  // A badge with a count in it stays quiet in any case.
+  assert.deepStrictEqual(lines('<SPAN CLASS="badge">3</SPAN>\n'), []);
+});
