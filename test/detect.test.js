@@ -13616,3 +13616,19 @@ test("img-no-alt flags Vue :alt and v-bind:alt bound to undefined or null", () =
   assert.deepStrictEqual(lines('<img src="/a.png" :alt="label" />\n'), []);
   assert.deepStrictEqual(lines('<img src="/a.png" :alt="\'\'" />\n'), []);
 });
+
+test("focus-removed skips the focus-visible polyfill's own rule", () => {
+  const lines = (src, file = "app.css") =>
+    scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "focus-removed").map((f) => f.line);
+  // The polyfill puts .focus-visible (or data-focus-visible-added) on an element focused from the
+  // keyboard, and .js-focus-visible (or data-js-focus-visible) on the root once it has loaded.
+  assert.deepStrictEqual(lines(".js-focus-visible :focus:not(.focus-visible) {\n  outline: none;\n}\n"), []);
+  assert.deepStrictEqual(lines(".js-focus-visible :focus:not([data-focus-visible-added]) {\n  outline: 0;\n}\n"), []);
+  assert.deepStrictEqual(lines("[data-js-focus-visible] button:focus:not(.focus-visible) {\n  outline: none;\n}\n"), []);
+  // Without the root class the rule runs before, or without, the polyfill and hides every focus ring.
+  assert.deepStrictEqual(lines(":focus:not(.focus-visible) {\n  outline: none;\n}\n"), [2]);
+  // A class that only starts with focus-visible is another class.
+  assert.deepStrictEqual(lines(".js-focus-visible :focus:not(.focus-visible-ring) {\n  outline: none;\n}\n"), [2]);
+  // Each selector of a list needs its own exemption.
+  assert.deepStrictEqual(lines(".js-focus-visible :focus:not(.focus-visible), a:focus {\n  outline: none;\n}\n"), [2]);
+});

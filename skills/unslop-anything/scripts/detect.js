@@ -7510,7 +7510,13 @@ const rules = [
         if (rule.parts.every((s) => s.includes(":focus")) && drawsFocusIndicator(rule.body, mixins)) continue;
         if (restoresOutline(at, rule.end)) continue;
         // Each selector of a list needs its own replacement; only `:not(:focus-visible)` exempts itself (#618).
-        if (covers("*", rule) || rule.parts.every((s) => /:not\((?:[^)]*,)?\s*:focus-visible\s*(?:,[^)]*)?\)/.test(s) || covers(focusTarget(s), rule))) continue;
+        // So does the focus-visible polyfill's own rule, `.js-focus-visible :focus:not(.focus-visible)`
+        // or `:not([data-focus-visible-added])`: the polyfill marks keyboard focus with that class or
+        // attribute, and sets `.js-focus-visible` on the root only once it runs.
+        const polyfilled = (s) =>
+          /(?:\.js-focus-visible|\[data-js-focus-visible\])(?![\w-])/.test(s) &&
+          /:not\((?:[^)]*,)?\s*(?:\.focus-visible(?![\w-])|\[data-focus-visible-added\])\s*(?:,[^)]*)?\)/.test(s);
+        if (covers("*", rule) || rule.parts.every((s) => /:not\((?:[^)]*,)?\s*:focus-visible\s*(?:,[^)]*)?\)/.test(s) || polyfilled(s) || covers(focusTarget(s), rule))) continue;
         hits.push(at);
       }
       // A Tailwind v3 project keeps component classes in `@apply`, and the
