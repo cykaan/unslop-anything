@@ -7413,7 +7413,7 @@ const rules = [
           },
         );
         if (
-          /(?<![\w-])role\s*=\s*["'{`]*\s*(?:button|link|checkbox|menuitem(?:checkbox|radio)?|option|radio|switch|tab|textbox|combobox|gridcell|searchbox|slider|spinbutton|treeitem|listbox|menu|menubar|tablist|radiogroup|tree|treegrid|grid)(?![\w-])/.test(own) &&
+          /(?<![\w-])role\s*=\s*["'{`]*\s*(?:button|link|checkbox|menuitem(?:checkbox|radio)?|option|radio|switch|tab|textbox|combobox|gridcell|searchbox|slider|spinbutton|treeitem|listbox|menu|menubar|tablist|radiogroup|tree|treegrid|grid)(?![\w-])/i.test(own) &&
           /(?<![\w-])tab[iI]ndex\s*=/.test(names)
         ) {
           continue;
@@ -8592,9 +8592,11 @@ const rules = [
         for (const c of matches(/<(span|em|i|strong|b|mark|u)\b([^<>]*)>([^<>{}]*)<\/\1\s*>/i, inner)) {
           const [, tag, attrs, text] = c;
           if (!/\p{L}{2}/u.test(text) || text.trim().split(/\s+/).length > 6) continue;
-          if (/\bbg-clip-text\b|\btext-transparent\b|\bsr-only\b|\bnot-italic\b/.test(attrs)) continue;
+          // A class, not an attribute name such as data-sr-only="false".
+          if (/(?:\bbg-clip-text|\btext-transparent|\bsr-only|\bnot-italic)\b(?!\s*=)/.test(attrs)) continue;
           const lower = tag.toLowerCase();
-          const classes = /(?:class|className)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{)/i.exec(attrs);
+          // The tag's own class attribute in any case (ClAsS=), not data-class= or another name.
+          const classes = /(?<![\w-])(?:class|className)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{)/i.exec(attrs);
           // A CSS module member names the same class: className={styles.accent},
           // className={styles["accent"]} or Vue's :class="$style.accent" (issue #1152).
           // Only the tag's own className / :class attribute counts, not data-className or

@@ -13861,6 +13861,14 @@ test("img-no-alt reads HTML tag and attribute names in any case", () => {
   assert.deepStrictEqual(lines('export const A = () => <Img src="hero.png" />;\n', "A.tsx"), []);
 });
 
+test("clickable-div reads an unquoted role value in any case", () => {
+  const lines = (src, file = "index.html") =>
+    scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "clickable-div").map((f) => f.line);
+  // An unquoted value keeps its case, and role=BUTTON is still a button role.
+  assert.deepStrictEqual(lines('<div role=BUTTON tabindex=0 onclick="go()" onkeydown="key(event)">Go</div>\n'), []);
+  assert.deepStrictEqual(lines('<div role=button tabindex=0 onclick="go()" onkeydown="key(event)">Go</div>\n'), []);
+});
+
 test("accent-word reads HTML tag and attribute names in any case", () => {
   const lines = (src, file = "index.html") =>
     scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "accent-word").map((f) => f.line);
@@ -13872,6 +13880,10 @@ test("accent-word reads HTML tag and attribute names in any case", () => {
   assert.deepStrictEqual(lines('<h1>Ship invoices <span ClAsS="text-indigo-600">faster</span></h1>\n'), [1]);
   // An unquoted value keeps its case: id=SR-ONLY is not the sr-only class, so the accent is reported.
   assert.deepStrictEqual(lines('<h1>Ship <span class="text-indigo-600" id=SR-ONLY>faster</span> now</h1>\n'), [1]);
+  // An attribute named like an exclusion class is not that class, and data-class is not the class.
+  assert.deepStrictEqual(lines('<h1>Ship <span DATA-SR-ONLY="false" class="text-indigo-600">faster</span></h1>\n'), [1]);
+  assert.deepStrictEqual(lines('<h1>Ship <span data-CLASS="muted" class="text-indigo-600">faster</span></h1>\n'), [1]);
+  assert.deepStrictEqual(lines('<h1>Ship <span data-CLASS="text-indigo-600">faster</span></h1>\n'), []);
   // A heading with no accent stays quiet in any case.
   assert.deepStrictEqual(lines("<H1>Ship invoices faster</H1>\n"), []);
 });
