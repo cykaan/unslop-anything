@@ -13860,3 +13860,14 @@ test("img-no-alt reads HTML tag and attribute names in any case", () => {
   // In JSX, <Img> is a component of its own, not an <img>.
   assert.deepStrictEqual(lines('export const A = () => <Img src="hero.png" />;\n', "A.tsx"), []);
 });
+
+test("decorative-numbering reads HTML tag and attribute names in any case", () => {
+  const lines = (src, file = "index.html") =>
+    scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "decorative-numbering").map((f) => f.line);
+  const steps = "<div><span>01</span><h3>Plan</h3></div><div><span>02</span><h3>Build</h3></div><div><span>03</span><h3>Ship</h3></div>\n";
+  // HTML names are case-insensitive: 01, 02, 03 over <H3> headings number them the same way.
+  assert.notDeepStrictEqual(lines(steps), []);
+  assert.deepStrictEqual(lines(steps.toUpperCase()), lines(steps));
+  // Numbers with no heading after them stay quiet in any case.
+  assert.deepStrictEqual(lines("<DIV><SPAN>01</SPAN></DIV>\n"), []);
+});

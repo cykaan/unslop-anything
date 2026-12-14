@@ -9291,7 +9291,8 @@ const rules = [
     stacks: ["js", "web"],
     message: "\"01\", \"02\" labels on items that are not a sequence: numbering as decoration.",
     fix: "Drop the numbers. Number items only when the order matters to the user, as steps they follow, and then use an ordered list.",
-    find({ code, file }) {
+    find({ code: raw, file }) {
+      const code = lowerHtmlNames(raw, file);
       if (SEQUENCE_SIGN.test(path.basename(file).replace(/([a-z])([A-Z])/g, "$1 $2"))) return [];
       const hits = [];
       const headingAfter = (at) => /<(?:h[2-6]|CardTitle|Heading|Title|dt)\b/.test(code.slice(at, at + 300));
