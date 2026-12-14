@@ -3100,6 +3100,20 @@ function isGlowValue(value, stack) {
 
 const SCAN_BUDGET = 10_000_000;
 
+// HTML reads tag and attribute names in any case: <IMG ALT="Logo"> is <img alt="Logo">.
+// In an HTML file or template, lower each name written all in capitals, outside the quoted
+// values, so a rule's lowercase patterns read it. A name with a lowercase letter is left as it
+// is: Angular templates are .html files too, and there `routerLink` and `ngSrc` keep their case.
+// Offsets do not change.
+function lowerHtmlNames(code, file) {
+  if (!/\.(?:html?|twig|njk|liquid|hbs|handlebars|ejs)$/i.test(file || "")) return code;
+  return code.replace(/<\/?[A-Za-z][^<>"']*(?:(?:"[^"]*"|'[^']*')[^<>"']*)*/g, (tag) =>
+    tag.replace(/"[^"]*"|'[^']*'|[^"']+/g, (part) =>
+      part[0] === '"' || part[0] === "'" ? part : part.replace(/[A-Za-z][\w:.-]*/g, (name) => (/[a-z]/.test(name) ? name : name.toLowerCase())),
+    ),
+  );
+}
+
 function budgetedTagEnd(code, from, budget, onExpression) {
   const end = walkTag(code, from, undefined, onExpression);
   budget.spent += (end === -1 ? code.length : end) - from;
@@ -7625,7 +7639,8 @@ const rules = [
     stacks: ["js", "web"],
     message: "Input uses a placeholder as its only label.",
     fix: "Give the field a real label: wrap it in <label>, point a <label htmlFor> at its id, or add aria-label. Placeholders disappear while typing and are not read as labels.",
-    find({ code }) {
+    find({ code: raw, file }) {
+      const code = lowerHtmlNames(raw, file);
       // Angular binds the placeholder as [placeholder] or [attr.placeholder] (issue #710).
       const placeholderAttr = /(?:[\s:]placeholder|\[(?:attr\.)?placeholder\])\s*=/;
       // #1429: Mantine's TextInput, only from its import since React Native has a TextInput too

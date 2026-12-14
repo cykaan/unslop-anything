@@ -13616,3 +13616,17 @@ test("img-no-alt flags Vue :alt and v-bind:alt bound to undefined or null", () =
   assert.deepStrictEqual(lines('<img src="/a.png" :alt="label" />\n'), []);
   assert.deepStrictEqual(lines('<img src="/a.png" :alt="\'\'" />\n'), []);
 });
+
+test("placeholder-label reads HTML tag and attribute names in any case", () => {
+  const lines = (src, file = "index.html") =>
+    scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "placeholder-label").map((f) => f.line);
+  // HTML names are case-insensitive: <INPUT PLACEHOLDER> is a field labelled only by its placeholder.
+  assert.deepStrictEqual(lines('<INPUT TYPE="email" PLACEHOLDER="Email">\n'), [1]);
+  assert.deepStrictEqual(lines('<TEXTAREA PLACEHOLDER="Message"></TEXTAREA>\n', "page.htm"), [1]);
+  // ARIA-LABEL=, <LABEL FOR> and ID= label the field, as their lowercase forms do.
+  assert.deepStrictEqual(lines('<input type="email" placeholder="Email" ARIA-LABEL="Email">\n'), []);
+  assert.deepStrictEqual(lines('<LABEL FOR="email">Email</LABEL>\n<INPUT ID="email" PLACEHOLDER="you@example.com">\n'), []);
+  assert.deepStrictEqual(lines('<LABEL>Email <INPUT PLACEHOLDER="you@example.com"></LABEL>\n'), []);
+  // A quoted value keeps its case and is still only a value.
+  assert.deepStrictEqual(lines('<input title="ARIA-LABEL=Email" placeholder="Email">\n'), [1]);
+});
