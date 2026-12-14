@@ -4773,9 +4773,10 @@ const rules = [
     stacks: ["js", "kotlin", "dart", "web", "xml", "swift"],
     message: "A card inside a card.",
     fix: "Keep one container level. Group inner content with spacing, a divider, or a list section instead.",
-    find({ code: source, stack }) {
+    find({ code: raw, stack, file }) {
       const hits = [];
       const budget = { spent: 0 };
+      const source = lowerHtmlNames(raw, file);
       const code = maskStrings(source, stack);
       if (stack === "js" || stack === "web") {
         // Vuetify's v-card, Angular Material's mat-card, Quasar's q-card and Element Plus's el-card nest like ion-card (#202, #228).

@@ -13860,3 +13860,23 @@ test("img-no-alt reads HTML tag and attribute names in any case", () => {
   // In JSX, <Img> is a component of its own, not an <img>.
   assert.deepStrictEqual(lines('export const A = () => <Img src="hero.png" />;\n', "A.tsx"), []);
 });
+
+test("nested-cards reads HTML tag and attribute names in any case", () => {
+  const lines = (src, file = "index.html") =>
+    scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "nested-cards").map((f) => f.line);
+  // HTML names are case-insensitive: <ION-CARD> inside <ION-CARD> is a card in a card.
+  assert.notDeepStrictEqual(
+    lines("<ion-card>\n  <ion-card-content>\n    <ion-card>\n      <ion-card-content>Inner</ion-card-content>\n    </ion-card>\n  </ion-card-content>\n</ion-card>\n"),
+    [],
+  );
+  assert.deepStrictEqual(
+    lines("<ION-CARD>\n  <ION-CARD-CONTENT>\n    <ION-CARD>\n      <ION-CARD-CONTENT>Inner</ION-CARD-CONTENT>\n    </ION-CARD>\n  </ION-CARD-CONTENT>\n</ION-CARD>\n"),
+    lines("<ion-card>\n  <ion-card-content>\n    <ion-card>\n      <ion-card-content>Inner</ion-card-content>\n    </ion-card>\n  </ion-card-content>\n</ion-card>\n"),
+  );
+  assert.notDeepStrictEqual(
+    lines('<DIV CLASS="card rounded-xl border p-6 shadow"><DIV CLASS="card rounded-xl border p-6 shadow">x</DIV></DIV>\n'),
+    [],
+  );
+  // A single card is not nested, in any case.
+  assert.deepStrictEqual(lines('<DIV CLASS="card rounded-xl border p-6 shadow">x</DIV>\n'), []);
+});
