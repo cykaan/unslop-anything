@@ -13616,3 +13616,21 @@ test("img-no-alt flags Vue :alt and v-bind:alt bound to undefined or null", () =
   assert.deepStrictEqual(lines('<img src="/a.png" :alt="label" />\n'), []);
   assert.deepStrictEqual(lines('<img src="/a.png" :alt="\'\'" />\n'), []);
 });
+
+test("img-no-alt reads HTML tag and attribute names in any case", () => {
+  const lines = (src, file = "index.html") =>
+    scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "img-no-alt").map((f) => f.line);
+  // HTML names are case-insensitive: <IMG> is an image, and ALT= is its alt.
+  assert.deepStrictEqual(lines('<IMG SRC="hero.png">\n'), [1]);
+  assert.deepStrictEqual(lines('<IMG SRC="hero.png">\n', "page.htm"), [1]);
+  assert.deepStrictEqual(lines('<img src="hero.png" ALT="Our team">\n'), []);
+  assert.deepStrictEqual(lines('<IMG SRC="hero.png" ALT="">\n'), []);
+  assert.deepStrictEqual(lines('<img src="hero.png" ARIA-HIDDEN="true">\n'), []);
+  assert.deepStrictEqual(lines('<IMG SRC="hero.png">\n', "page.twig"), [1]);
+  // A quoted value keeps its case and is still only a value.
+  assert.deepStrictEqual(lines('<img src="hero.png" title="ALT=Team">\n'), [1]);
+  // An Angular template keeps its camelCase names, such as NgOptimizedImage's ngSrc.
+  assert.deepStrictEqual(lines('<img ngSrc="hero.png" [alt]="name">\n', "hero.component.html"), []);
+  // In JSX, <Img> is a component of its own, not an <img>.
+  assert.deepStrictEqual(lines('export const A = () => <Img src="hero.png" />;\n', "A.tsx"), []);
+});
