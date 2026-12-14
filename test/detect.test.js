@@ -13860,3 +13860,14 @@ test("img-no-alt reads HTML tag and attribute names in any case", () => {
   // In JSX, <Img> is a component of its own, not an <img>.
   assert.deepStrictEqual(lines('export const A = () => <Img src="hero.png" />;\n', "A.tsx"), []);
 });
+
+test("accent-word reads HTML tag and attribute names in any case", () => {
+  const lines = (src, file = "index.html") =>
+    scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "accent-word").map((f) => f.line);
+  // HTML names are case-insensitive: <H1> with a colored <SPAN> is a heading with an accent word.
+  assert.deepStrictEqual(lines('<h1>Ship invoices <span class="text-indigo-600">faster</span></h1>\n'), [1]);
+  assert.deepStrictEqual(lines('<H1>Ship invoices <SPAN CLASS="text-indigo-600">faster</SPAN></H1>\n'), [1]);
+  assert.deepStrictEqual(lines('<H2>Ship invoices <EM CLASS="text-indigo-600">faster</EM></H2>\n', "page.htm"), [1]);
+  // A heading with no accent stays quiet in any case.
+  assert.deepStrictEqual(lines("<H1>Ship invoices faster</H1>\n"), []);
+});
