@@ -13868,6 +13868,10 @@ test("accent-word reads HTML tag and attribute names in any case", () => {
   assert.deepStrictEqual(lines('<h1>Ship invoices <span class="text-indigo-600">faster</span></h1>\n'), [1]);
   assert.deepStrictEqual(lines('<H1>Ship invoices <SPAN CLASS="text-indigo-600">faster</SPAN></H1>\n'), [1]);
   assert.deepStrictEqual(lines('<H2>Ship invoices <EM CLASS="text-indigo-600">faster</EM></H2>\n', "page.htm"), [1]);
+  // A mixed-case attribute name is still the class attribute.
+  assert.deepStrictEqual(lines('<h1>Ship invoices <span ClAsS="text-indigo-600">faster</span></h1>\n'), [1]);
+  // An unquoted value keeps its case: id=SR-ONLY is not the sr-only class, so the accent is reported.
+  assert.deepStrictEqual(lines('<h1>Ship <span class="text-indigo-600" id=SR-ONLY>faster</span> now</h1>\n'), [1]);
   // A heading with no accent stays quiet in any case.
   assert.deepStrictEqual(lines("<H1>Ship invoices faster</H1>\n"), []);
 });
