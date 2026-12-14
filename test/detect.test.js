@@ -13868,6 +13868,9 @@ test("static-badge reads HTML tag and attribute names in any case", () => {
   assert.deepStrictEqual(lines('<span class="badge">New</span>\n'), [1]);
   assert.deepStrictEqual(lines('<SPAN CLASS="badge">New</SPAN>\n'), [1]);
   assert.deepStrictEqual(lines('<ION-BADGE>Beta</ION-BADGE>\n', "page.htm"), lines("<ion-badge>Beta</ion-badge>\n", "page.htm"));
+  // Rails and Laravel HTML templates are HTML too.
+  assert.deepStrictEqual(lines('<SPAN CLASS="badge">New</SPAN>\n', "page.html.erb"), [1]);
+  assert.deepStrictEqual(lines('<SPAN CLASS="badge">New</SPAN>\n', "page.blade.php"), [1]);
   // A badge with a count in it stays quiet in any case.
   assert.deepStrictEqual(lines('<SPAN CLASS="badge">3</SPAN>\n'), []);
 });

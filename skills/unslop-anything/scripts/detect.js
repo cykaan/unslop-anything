@@ -3114,7 +3114,7 @@ const SCAN_BUDGET = 10_000_000;
 // is: Angular templates are .html files too, and there `routerLink` and `ngSrc` keep their case.
 // Offsets do not change.
 function lowerHtmlNames(code, file) {
-  if (!/\.(?:html?|twig|njk|liquid|hbs|handlebars|ejs)$/i.test(file || "")) return code;
+  if (!/\.(?:html?|twig|njk|liquid|hbs|handlebars|ejs|html\.erb|blade\.php)$/i.test(file || "")) return code;
   return code.replace(/<\/?[A-Za-z][^<>"']*(?:(?:"[^"]*"|'[^']*')[^<>"']*)*/g, (tag) =>
     tag.replace(/"[^"]*"|'[^']*'|[^"']+/g, (part) =>
       part[0] === '"' || part[0] === "'" ? part : part.replace(/[A-Za-z][\w:.-]*/g, (name) => (/[a-z]/.test(name) ? name : name.toLowerCase())),
