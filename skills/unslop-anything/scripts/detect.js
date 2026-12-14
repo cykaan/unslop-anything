@@ -3100,6 +3100,20 @@ function isGlowValue(value, stack) {
 
 const SCAN_BUDGET = 10_000_000;
 
+// HTML reads tag and attribute names in any case: <IMG ALT="Logo"> is <img alt="Logo">.
+// In an HTML file or template, lower each name written all in capitals, outside the quoted
+// values, so a rule's lowercase patterns read it. A name with a lowercase letter is left as it
+// is: Angular templates are .html files too, and there `routerLink` and `ngSrc` keep their case.
+// Offsets do not change.
+function lowerHtmlNames(code, file) {
+  if (!/\.(?:html?|twig|njk|liquid|hbs|handlebars|ejs)$/i.test(file || "")) return code;
+  return code.replace(/<\/?[A-Za-z][^<>"']*(?:(?:"[^"]*"|'[^']*')[^<>"']*)*/g, (tag) =>
+    tag.replace(/"[^"]*"|'[^']*'|[^"']+/g, (part) =>
+      part[0] === '"' || part[0] === "'" ? part : part.replace(/[A-Za-z][\w:.-]*/g, (name) => (/[a-z]/.test(name) ? name : name.toLowerCase())),
+    ),
+  );
+}
+
 function budgetedTagEnd(code, from, budget, onExpression) {
   const end = walkTag(code, from, undefined, onExpression);
   budget.spent += (end === -1 ? code.length : end) - from;
@@ -7228,7 +7242,8 @@ const rules = [
     stacks: ["js", "web"],
     message: "Click handler on a non-interactive element such as a div, span or article. Keyboard and screen reader users cannot reach it.",
     fix: "Use a <button> for actions and an <a href> for navigation. They come with focus, Enter and Space, and the right role.",
-    find({ code }) {
+    find({ code: raw, file }) {
+      const code = lowerHtmlNames(raw, file);
       const hits = [];
       // Each opening tag is read to its real end first, so an arrow function in an earlier
       // attribute (`onKeyDown={(e) => ...}`) does not hide the click handler after it.

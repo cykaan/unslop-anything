@@ -13616,3 +13616,20 @@ test("img-no-alt flags Vue :alt and v-bind:alt bound to undefined or null", () =
   assert.deepStrictEqual(lines('<img src="/a.png" :alt="label" />\n'), []);
   assert.deepStrictEqual(lines('<img src="/a.png" :alt="\'\'" />\n'), []);
 });
+
+test("clickable-div reads HTML tag and attribute names in any case", () => {
+  const lines = (src, file = "index.html") =>
+    scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "clickable-div").map((f) => f.line);
+  // HTML names are case-insensitive: <DIV ONCLICK> is a clickable div.
+  assert.deepStrictEqual(lines('<DIV ONCLICK="openMenu()">Menu</DIV>\n'), [1]);
+  assert.deepStrictEqual(lines('<SPAN ONCLICK="openMenu()">Menu</SPAN>\n', "page.htm"), [1]);
+  // ROLE= and TABINDEX= make it a keyboard control, as role= and tabindex= do.
+  assert.deepStrictEqual(lines('<div onclick="openMenu()" ROLE="button" TABINDEX="0">Menu</div>\n'), []);
+  assert.deepStrictEqual(lines('<A HREF="/menu" ONCLICK="track()">Menu</A>\n'), []);
+  // A quoted value keeps its case and is still only a value.
+  assert.deepStrictEqual(lines('<div title="ROLE=button TABINDEX=0" onclick="openMenu()">Menu</div>\n'), [1]);
+  // An Angular template keeps its camelCase names: routerLink still gives the anchor an href.
+  assert.deepStrictEqual(lines('<a routerLink="/menu" (click)="track()">Menu</a>\n', "nav.component.html"), []);
+  // In JSX, <Div> is a component of its own.
+  assert.deepStrictEqual(lines('export const A = () => <Div onClick={open}>Menu</Div>;\n', "A.tsx"), []);
+});
